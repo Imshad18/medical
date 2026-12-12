@@ -64,7 +64,7 @@ function home() {
 
   // featured
   const feat = h('button', { class: 'subj wide', style: { '--c': '#5eead4' }, onclick: () => nav('#/s/anatomy/body') });
-  feat.innerHTML = `<svg class="feature-body" viewBox="0 0 120 240">${miniBody()}</svg><div class="ic">${ICONS.anatomy}</div><div><b style="font-size:20px">3D Human Body</b><small>Rotate, explode, isolate organs. Live blood flow.</small></div><span class="badge">Start here →</span>`;
+  feat.innerHTML = `<svg class="feature-body" viewBox="0 0 120 240">${miniBody()}</svg><div class="ic">${ICONS.anatomy}</div><div><b style="font-size:20px">Real Human Body 3D</b><small>930+ structures from real scans. Live blood flow.</small></div><span class="badge">Start here →</span>`;
   body.append(h('div', { class: 'grid stagger', style: { marginTop: '18px' } }, feat,
     card({ id: 'atlas', n: 'Real Atlas', c: '#818cf8', d: '90+ real images' }, '#/s/anatomy/atlas', ICONS.atlas)));
 
@@ -74,7 +74,7 @@ function home() {
     SUBJECTS.filter(s => s.phase === ph).forEach(s => g.append(card(s, `#/s/${s.id}`, ICONS[s.id])));
     body.append(g);
   });
-  body.append(h('p', { class: 'foot', html: `Built for MBBS students. Works offline-friendly on phone and desktop.<br>Real images load from Wikipedia / Wikimedia Commons under their own licences. Educational use only, not medical advice.` }));
+  body.append(h('p', { class: 'foot', html: `Built for MBBS students. Works offline-friendly on phone and desktop.<br>3D anatomy: BodyParts3D © DBCLS, CC BY-SA 2.1 JP. Real images load from Wikipedia / Wikimedia Commons under their own licences. Educational use only, not medical advice.` }));
 
   const all = SUBJECTS.flatMap(s => s.topics.map(t => ({ s, t })));
   inp.addEventListener('input', () => {
@@ -112,7 +112,7 @@ function subject(s) {
 }
 function topicRow(s, t, i) {
   const b = h('button', { class: 'topic', style: { '--c': s.c }, onclick: () => nav(`#/s/${s.id}/${t.id}`) });
-  b.innerHTML = `<span class="tn">${String(i + 1).padStart(2, '0')}</span><span class="tt"><b>${t.t}</b><small>${t.s}</small></span><span class="kind">${t.m && t.k !== 'model' ? '3D · ' : ''}${KIND[t.k]}</span>`;
+  b.innerHTML = `<span class="tn">${String(i + 1).padStart(2, '0')}</span><span class="tt"><b>${t.t}</b><small>${t.s}</small></span><span class="kind">${t.real ? 'Real 3D' : (t.m && t.k !== 'model' ? '3D · ' : '') + KIND[t.k]}</span>`;
   return b;
 }
 
@@ -124,8 +124,11 @@ async function topic(s, t) {
   const host = h('div', { class: 'viewhost' });
   view.append(wrap);
   const modes = [];
-  if (t.k === 'model') modes.push(['3D', () => show3D(host, t)], ['2D', () => show2D(host, t)]);
-  else {
+  if (t.k === 'model') {
+    if (t.real) modes.push(['Real 3D', () => showReal(host, t)]);
+    if (t.m) modes.push([t.real ? '3D model' : '3D', () => show3D(host, t)]);
+    if (t.d2) modes.push(['2D', () => show2D(host, t)]);
+  } else {
     modes.push([t.k === 'steps' ? '2D Animated' : t.k === 'sim' ? 'Interactive' : 'Visual', () => showMain(host, t)]);
     if (t.m) modes.push(['3D', () => show3D(host, t)]);
   }
@@ -176,8 +179,24 @@ async function show3D(host, t) {
     loading.textContent = '3D needs WebGL. Switch to 2D above.';
   }
 }
+const HEART_C = [.021, 1.237, .122];
+const near = (c, C, r) => Math.hypot(c[0] - C[0], c[1] - C[1], c[2] - C[2]) < r;
+const REAL = {
+  body: {},
+  heart: { only: p => p.s === 'cv' && near(p.c, HEART_C, .13), on: ['cv'], camera: [.18, 1.3, .42], target: HEART_C, title: 'Real heart & great vessels', intro: 'From a real body scan: heart wall, valves, coronary arteries and great vessels. Blood flows through the chambers.' },
+  brain: { only: p => p.s === 'ner' && p.c[1] > 1.42, on: ['ner'], camera: [.32, 1.68, .38], target: [0, 1.58, .04], title: 'Real brain', intro: 'Every gyrus, the cerebellum, brainstem and deep nuclei from a real scan. Explode to pull them apart.' },
+  urinary: { only: p => p.s === 'uri' || /renal|adrenal/.test(p.n), on: ['uri', 'cv', 'end'], camera: [.25, 1.0, .55], target: [0, .95, 0], title: 'Real urinary system' },
+  lungs: { only: p => p.s === 'res' || (p.s === 'cv' && near(p.c, HEART_C, .13)), on: ['res', 'cv'], camera: [0, 1.3, .7], target: [0, 1.25, .05], title: 'Real lungs & airway' },
+  gut: { only: p => p.s === 'dig', on: ['dig'], camera: [0, 1.05, .8], target: [0, 1.0, .05], title: 'Real digestive organs' },
+  skeleton: { on: ['ske'] }, muscles: { on: ['mus', 'ske'] }, circ: { on: ['cv', 'res', 'ske'] }, abdomen: { on: ['dig', 'uri', 'ske', 'cv'] },
+};
+async function showReal(host, t) {
+  const [{ viewer }, { realBody }] = await Promise.all([import('./three3d.js'), import('./models/realbody.js')]);
+  return viewer(host, () => realBody(REAL[t.real] || {}), { loadingText: 'Loading real anatomy…' });
+}
+const STYL = { body: () => import('./models/body.js').then(m => m.buildBody) };
 async function show2D(host, t) {
-  const [{ D2, d2From }, build] = await Promise.all([import('./models/diagrams2d.js'), BUILDERS[t.m]()]);
+  const [{ D2, d2From }, build] = await Promise.all([import('./models/diagrams2d.js'), (STYL[t.d2] || BUILDERS[t.m] || BUILDERS[t.d2])()]);
   const def = d2From(t.d2, build());
   return diagram(host, def);
 }

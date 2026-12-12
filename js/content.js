@@ -26,11 +26,15 @@ const W = (...t) => t; // wikipedia titles
 export const SUBJECTS = [
   // ---------------- Phase 1: pre-clinical ----------------
   { id: 'anatomy', phase: 1, n: 'Anatomy', c: '#5eead4', d: 'Explore the body in 3D: separate, isolate, quiz.', topics: [
-    { id: 'body', t: 'Whole body 3D', s: 'Every system, blood flow, explode', k: 'model', m: 'body', d2: 'body', imgs: W('Human_body', 'Human_skeleton', 'Muscular_system', 'Circulatory_system') },
+    { id: 'body', t: 'Real human body 3D', s: '930+ real structures from body scans', k: 'model', real: 'body', d2: 'body', imgs: W('Human_body', 'Human_skeleton', 'Muscular_system', 'Circulatory_system') },
     { id: 'atlas', t: 'Real-image atlas', s: '90+ body parts, real photos & plates', k: 'atlas' },
-    { id: 'heart', t: 'Heart', s: 'Chambers, valves, blood path', k: 'model', m: 'heart', d2: 'heart', imgs: W('Heart', 'Coronary_arteries', 'Heart_valve') },
-    { id: 'brain', t: 'Brain lobes', s: 'Lobes, cerebellum, brainstem', k: 'model', m: 'brain', d2: 'brain', imgs: W('Human_brain', 'Cerebellum', 'Brainstem', 'Circle_of_Willis') },
-    { id: 'kidney', t: 'Kidney', s: 'Cortex, medulla, pelvis', k: 'model', m: 'kidney', d2: 'kidney', imgs: W('Kidney', 'Renal_pelvis') },
+    { id: 'skel', t: 'Skeleton', s: 'Every bone from a real scan', k: 'model', real: 'skeleton', d2: 'body' },
+    { id: 'mus', t: 'Muscles', s: '430+ real muscles, peel them off', k: 'model', real: 'muscles', d2: 'body' },
+    { id: 'lungs', t: 'Lungs & airway', s: 'Real lobes, trachea, bronchi', k: 'model', real: 'lungs', m: 'alveoli', d2: 'alveoli' },
+    { id: 'gut', t: 'Digestive organs', s: 'Real liver, stomach, intestines', k: 'model', real: 'gut', d2: 'body' },
+    { id: 'heart', t: 'Heart', s: 'Real scan + chamber model + blood path', k: 'model', real: 'heart', m: 'heart', d2: 'heart', imgs: W('Heart', 'Coronary_arteries', 'Heart_valve') },
+    { id: 'brain', t: 'Brain', s: 'Real gyri + colour-coded lobes', k: 'model', real: 'brain', m: 'brain', d2: 'brain', imgs: W('Human_brain', 'Cerebellum', 'Brainstem', 'Circle_of_Willis') },
+    { id: 'kidney', t: 'Kidneys & urinary tract', s: 'Real scan + inside view', k: 'model', real: 'urinary', m: 'kidney', d2: 'kidney', imgs: W('Kidney', 'Renal_pelvis') },
     { id: 'skin', t: 'Skin & histology', s: 'Layers you can pull apart', k: 'model', m: 'skin', d2: 'skin', imgs: W('Human_skin', 'Epidermis', 'Dermis') },
     { id: 'bone', t: 'Long bone', s: 'Cortex, marrow, growth plates', k: 'model', m: 'longbone', d2: 'longbone', imgs: W('Bone', 'Femur', 'Bone_marrow') },
     { id: 'cell', t: 'The cell', s: 'Organelles in 3D', k: 'model', m: 'cell', d2: 'cell', imgs: W('Cell_(biology)', 'Mitochondrion', 'Golgi_apparatus') },
@@ -101,12 +105,12 @@ export const SUBJECTS = [
     { id: 'mur', t: 'Heart sounds & murmurs', s: 'Listen and see them', k: 'sim', f: 'murmurs' },
     { id: 'abg', t: 'Acid–base', s: 'Slide pH, pCO₂, HCO₃⁻', k: 'sim', f: 'acidbase' },
     { id: 'gcs', t: 'Glasgow Coma Scale', s: 'Tap to score', k: 'sim', f: 'gcs' },
-    { id: 'circ', t: 'Circulation', s: 'Whole-body blood flow in 3D', k: 'model', m: 'body', d2: 'body', sys: ['cv', 'res'] },
+    { id: 'circ', t: 'Circulation', s: 'Blood flowing through real vessels', k: 'model', real: 'circ', d2: 'body' },
   ] },
   { id: 'surgery', phase: 3, n: 'General Surgery', c: '#14b8a6', d: 'Assessment made visual.', topics: [
     { id: 'burn', t: 'Burns: rule of nines', s: 'Tap the body, get fluids', k: 'sim', f: 'burns' },
     { id: 'app', t: 'Appendicitis signs', s: 'Pain migration, McBurney, Rovsing', k: 'steps', st: 'appendicitis' },
-    { id: 'abd', t: 'Abdominal organs 3D', s: 'Digestive & urinary systems', k: 'model', m: 'body', d2: 'body', sys: ['dig', 'uri', 'ske'] },
+    { id: 'abd', t: 'Abdominal organs 3D', s: 'Real digestive & urinary organs', k: 'model', real: 'abdomen', d2: 'body' },
   ] },
   { id: 'obg', phase: 3, n: 'Obstetrics & Gynaecology', c: '#ec4899', d: 'Pregnancy and birth.', topics: [
     { id: 'ut', t: 'Pregnant uterus 3D', s: 'Fetus, placenta, cord', k: 'model', m: 'uterus', d2: 'uterus', imgs: W('Uterus', 'Placenta', 'Umbilical_cord') },
@@ -119,7 +123,7 @@ export const SUBJECTS = [
     { id: 'apgar', t: 'APGAR score', s: 'Tap, watch the baby change', k: 'sim', f: 'apgar' },
   ] },
   { id: 'ortho', phase: 3, n: 'Orthopaedics', c: '#e2e8f0', d: 'Bones and fractures.', topics: [
-    { id: 'skel', t: 'Skeleton 3D', s: 'Every major bone', k: 'model', m: 'body', d2: 'body', sys: ['ske'] },
+    { id: 'skel', t: 'Skeleton 3D', s: 'Every bone from a real scan', k: 'model', real: 'skeleton', d2: 'body' },
     { id: 'frac', t: 'Fracture patterns', s: '8 types', k: 'gallery', g: 'fractures', imgs: W('Bone_fracture') },
     { id: 'fh', t: 'Fracture healing', s: 'Clot to remodelled bone', k: 'steps', st: 'fractureHealing' },
     { id: 'lb', t: 'Long bone anatomy', s: 'Layers in 3D', k: 'model', m: 'longbone', d2: 'longbone' },
@@ -134,7 +138,7 @@ export const SUBJECTS = [
   ] },
   { id: 'psych', phase: 3, n: 'Psychiatry', c: '#c084fc', d: 'The brain behind behaviour.', topics: [
     { id: 'syn2', t: 'Synapse & drugs', s: 'Where psychiatric drugs act', k: 'model', m: 'synapse', d2: 'synapse' },
-    { id: 'lobes', t: 'Brain lobes & behaviour', s: 'Frontal, temporal, limbic', k: 'model', m: 'brain', d2: 'brain' },
+    { id: 'lobes', t: 'Brain & behaviour', s: 'Real brain, frontal, temporal, limbic', k: 'model', real: 'brain', m: 'brain', d2: 'brain' },
   ] },
 ];
 

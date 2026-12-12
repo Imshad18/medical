@@ -67,7 +67,7 @@ export const text = (str, color = '#fff') => {
 
 // ---------- viewer ----------
 // model: { parts:[{id,name,info,pearl,obj,dir:[x,y,z],sys}], flows:[{pts,color,speed,count,size,closed}], camera:[x,y,z], target:[x,y,z], systems:[{k,n,c}], autoRotate }
-export function viewer(root, build, opts = {}) {
+export async function viewer(root, build, opts = {}) {
   const wrap = h('div', { class: 'v3d' });
   const stage = h('div', { class: 'stage v3d-stage' });
   wrap.append(stage); root.append(wrap);
@@ -87,26 +87,35 @@ export function viewer(root, build, opts = {}) {
   const rim = new THREE.DirectionalLight(0x7dd3fc, 1.4); rim.position.set(-4, 2, -3); scene.add(rim);
   const fill = new THREE.PointLight(0xf472b6, 1.2, 20); fill.position.set(-2, -2, 3); scene.add(fill);
 
-  const model = build();
+  const busy = h('div', { class: 'v3d-busy' }, h('i'), h('span', {}, opts.loadingText || 'Loading 3D…')); stage.append(busy);
+  const model = await build();
+  if (!model.loadSystem) busy.remove();
   const rootObj = new THREE.Group(); scene.add(rootObj);
-  const parts = model.parts;
-  parts.forEach(p => {
+  const parts = [];
+  const flows = [];
+  const register = p => {
     p.home = p.obj.position.clone();
     p.obj.traverse(o => { if (o.isMesh) { o.userData.part = p; o.userData.baseEm = o.material.emissive.clone(); } });
-    rootObj.add(p.obj);
-  });
-  (model.extras || []).forEach(o => rootObj.add(o));
-
-  // blood-flow particles
-  const flows = [];
-  (model.flows || []).forEach(f => {
+    rootObj.add(p.obj); parts.push(p);
+  };
+  const makeFlow = f => {
     const curve = new THREE.CatmullRomCurve3(f.pts.map(p => V(...p)), !!f.closed);
     const n = f.count ?? 40; const geo = new THREE.BufferGeometry();
     const pos = new Float32Array(n * 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const m = new THREE.PointsMaterial({ color: f.color, size: f.size ?? .05, sizeAttenuation: true, transparent: true, opacity: .95, depthWrite: false, blending: THREE.AdditiveBlending, map: dotTex() });
     const pts = new THREE.Points(geo, m); pts.renderOrder = 5; rootObj.add(pts);
     flows.push({ curve, n, pos, geo, speed: f.speed ?? .15, off: Math.random(), pts, part: f.part, sys: f.sys });
-  });
+  };
+  model.parts.forEach(register);
+  (model.extras || []).forEach(o => rootObj.add(o));
+  (model.flows || []).forEach(makeFlow);
+  const loaded = new Set();
+  async function ensureSys(k, quiet) {
+    if (!model.loadSystem || loaded.has(k)) return; loaded.add(k);
+    const s = model.systems.find(x => x.k === k); if (!quiet) toast('Loading ' + s.n.toLowerCase() + '…');
+    const got = await model.loadSystem(k);
+    got.parts.forEach(register); (got.flows || []).forEach(makeFlow); applyVis();
+  }
 
   cam.position.set(...(model.camera || [0, 0, 4])); ctr.target.set(...(model.target || [0, 0, 0]));
   ctr.minDistance = model.minD ?? .3; ctr.maxDistance = model.maxD ?? 12;
@@ -137,7 +146,7 @@ export function viewer(root, build, opts = {}) {
     const sb = h('div', { class: 'v3d-sys' });
     model.systems.forEach(s => {
       sysOn[s.k] = s.on !== false;
-      const b = h('button', { class: 'chip' + (sysOn[s.k] ? ' on' : ''), style: { '--c': s.c }, onclick: () => { sysOn[s.k] = !sysOn[s.k]; b.classList.toggle('on', sysOn[s.k]); buzz(); applyVis(); } },
+      const b = h('button', { class: 'chip' + (sysOn[s.k] ? ' on' : ''), style: { '--c': s.c }, onclick: async () => { sysOn[s.k] = !sysOn[s.k]; b.classList.toggle('on', sysOn[s.k]); buzz(); applyVis(); if (sysOn[s.k]) await ensureSys(s.k); } },
         h('i', { class: 'sw', style: { background: s.c } }), s.n);
       sb.append(b);
     });
@@ -150,6 +159,7 @@ export function viewer(root, build, opts = {}) {
     flows.forEach(f => { f.pts.visible = flowOn && (!f.sys || sysOn[f.sys] !== false) && (!isolate || !selected || !f.part || f.part === selected.id); });
   }
   applyVis();
+  if (model.loadSystem) Promise.all(model.systems.filter(s => sysOn[s.k]).map(s => ensureSys(s.k, true))).then(() => busy.remove(), () => { busy.lastChild.textContent = 'Could not load the 3D files.'; });
 
   function glow(p, on) {
     p.obj.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive.set(on ? 0x335577 : o.userData.baseEm); o.material.emissiveIntensity = on ? .9 : (o.material.emissiveIntensity); } });
@@ -160,6 +170,7 @@ export function viewer(root, build, opts = {}) {
     if (isolate) applyVis();
     if (!p) { label.classList.remove('show'); return; }
     label.textContent = p.name; label.classList.add('show');
+    if (opts.focusOnSelect !== false && model.focus) { const b = new THREE.Box3().setFromObject(p.obj); const c = b.getCenter(V(0, 0, 0)); ctr.target.lerp(c, .6); }
     panel.innerHTML = `<h4>${p.name}</h4><p>${p.info || ''}</p>${p.pearl ? `<div class="pearl">${p.pearl}</div>` : ''}`;
     panel.classList.remove('enter'); void panel.offsetWidth; panel.classList.add('enter');
     opts.onSelect && opts.onSelect(p);

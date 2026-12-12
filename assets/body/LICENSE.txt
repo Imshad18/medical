@@ -1,0 +1,4 @@
+BodyParts3D, Copyright (c) 2008 Database Center for Life Science (DBCLS), licensed under CC BY-SA 2.1 Japan.
+https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en
+
+Changes: meshes simplified (~2-3% of original triangles), converted from millimetres Z-up to metres Y-up, grouped into one GLB per body system, vessel centre lines added to parts.json for blood-flow animation. These adapted files are shared under the same licence.

@@ -238,3 +238,6 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .img-card small{display:block;padding:0 10px 10px;color:var(--dim);font-size:10.5px}
 .ph.load{background:linear-gradient(90deg,#141b2e,#1c2540,#141b2e)!important;background-size:200% 100%!important;animation:shim 1.2s linear infinite}
 .subj.wide>div:not(.ic){max-width:58%;position:relative;z-index:1}
+.v3d-busy{position:absolute;inset:0;pointer-events:none;display:grid;place-content:center;justify-items:center;gap:12px;color:var(--muted);font-size:13px}
+.v3d-busy i{width:36px;height:36px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--c,#5eead4);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
